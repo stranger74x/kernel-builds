@@ -1,5 +1,5 @@
 # Helpers for keeping the patched kernel up to date.  Run `make` to see them.
-VARIANTS ?= cachyos/linux-cachyos cachyos/linux-cachyos-lts
+VARIANTS ?= cachyos/linux-cachyos-lts
 BRANCH   := $(shell git rev-parse --abbrev-ref HEAD)
 
 .DEFAULT_GOAL := help

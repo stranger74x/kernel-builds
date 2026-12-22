@@ -23,13 +23,10 @@ jobs:
       fail-fast: false          # one variant failing must not hide the other
       matrix:
         include:
-          - { name: linux-cachyos,     dir: cachyos/linux-cachyos }
           - { name: linux-cachyos-lts, dir: cachyos/linux-cachyos-lts }
     steps:
     - name: Checkout
       uses: actions/checkout@v4
-    - name: Both copies of the patch must be identical
-      run: cmp cachyos/linux-cachyos/nvme-kingston-kc3000-disable-fua.patch cachyos/linux-cachyos-lts/nvme-kingston-kc3000-disable-fua.patch
     - name: Setup environment
       run: |
           # same repo setup as the build workflows, so makedepends resolve the same way

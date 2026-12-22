@@ -28,7 +28,7 @@ Why: the commit I checked is then exactly the commit that gets built.
 
 ## Good to know
 - What did I change compared to upstream?
-      git diff upstream-import main -- cachyos/linux-cachyos/PKGBUILD
+      git diff upstream-import main -- cachyos/linux-cachyos-lts/PKGBUILD
 - Abandoned an attempt? Next time push with `git push --force-with-lease`.
 - Early warning without the cloud (seconds): `bash tools/check-fua-patch 7.3.6 6.18.65`
 - After booting a new kernel: `cat /sys/block/nvme*n1/queue/fua`  (0 for the KC3000).

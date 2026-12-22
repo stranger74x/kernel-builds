@@ -10,7 +10,7 @@
 # working folder is dirty (it uses a temporary extra checkout).
 set -eu
 DEST=cachyos                      # my repo keeps one folder per distro
-VARIANTS="linux-cachyos linux-cachyos-lts"
+VARIANTS="linux-cachyos-lts"
 FILES="PKGBUILD .SRCINFO config"
 BRANCH=upstream-import
 

@@ -2,7 +2,7 @@
 # Usage: check-fua-patch 7.2.9 6.18.55
 # Quick early warning (seconds): downloads the 3 nvme files of each version, tests the patch.
 # Not the real check (that is `make check`): CachyOS's own patches are not included here.
-patch=$(realpath "${PATCH:-$(dirname "$0")/../cachyos/linux-cachyos/nvme-kingston-kc3000-disable-fua.patch}")
+patch=$(realpath "${PATCH:-$(dirname "$0")/../cachyos/linux-cachyos-lts/nvme-kingston-kc3000-disable-fua.patch}")
 for v in "$@"; do
   d=$(mktemp -d); mkdir -p "$d/drivers/nvme/host"
   for f in core.c nvme.h pci.c; do
