@@ -136,11 +136,6 @@ _is_lto_kernel() {
     return $?
 }
 
-_is_ci_build() {
-    [[ -n "$CI" || -n "$GITHUB_RUN_ID" ]]
-    return $?
-}
-
 if _is_lto_kernel && [ "$_use_lto_suffix" = "yes"  ]; then
     _pkgsuffix="cachyos-lts-lto"
 elif ! _is_lto_kernel && [ "$_use_gcc_suffix" = "yes" ]; then
@@ -151,7 +146,7 @@ fi
 
 pkgbase="linux-${_pkgsuffix}-ozel"
 _major=6.18
-_minor=65
+_minor=69
 #_minorc=$((_minor+1))
 #_rcver=rc8
 pkgver=${_major}.${_minor}
@@ -192,10 +187,10 @@ makedepends=(
 )
 
 _patchsource="https://raw.githubusercontent.com/cachyos/kernel-patches/master/${_major}"
-_nv_ver=620.73.04
+_nv_ver=620.85.02
 _nv_pkg="NVIDIA-Linux-x86_64-${_nv_ver}"
 _nv_open_pkg="NVIDIA-kernel-module-source-${_nv_ver}"
-_nv_580xx_ver=580.196.07
+_nv_580xx_ver=580.196.11
 _nv_580xx_pkg="NVIDIA-Linux-x86_64-${_nv_580xx_ver}"
 source=(
     "https://github.com/CachyOS/linux/releases/download/${_srctag}/${_srctag}.tar.gz"{,.asc}
@@ -205,6 +200,7 @@ source=(
 validpgpkeys=(
   E18447AC260021D31F3FF6C4C8A2A4774B8B63C4  # Eric Naim <dnaim@cachyos.org>
   E8B9AA39F054E30E8290D492C3C4820857F654FE  # Peter Jung <admin@ptr1337.dev>
+  FA8F4EED8E0A3C02E087A18E886DC30D41BCA90F  # Peter Jung <ptr1337@cachyos.org>
 )
 
 # LLVM makedepends
@@ -227,18 +223,20 @@ fi
 # ZFS support
 if [ "$_build_zfs" = "yes" ]; then
     makedepends+=(git)
-    source+=("git+https://github.com/cachyos/zfs.git#commit=fb48c76e17d3e0092fbba430a9eec1960e1b9961")
+    source+=("git+https://github.com/cachyos/zfs.git#commit=ee9e4c47d2e1693b5c74ddceda8b528be3870b73")
 fi
 
 
 if [ "$_build_nvidia_open" = "yes" ]; then
-    source+=("https://download.nvidia.com/XFree86/${_nv_open_pkg%"-$_nv_ver"}/${_nv_open_pkg}.tar.xz")
+    source+=("https://download.nvidia.com/XFree86/${_nv_open_pkg%"-$_nv_ver"}/${_nv_open_pkg}.tar.xz"
+             "${_patchsource}/misc/nvidia/0006-fix-rmapi-insert-DMA-mapping-before-DevMemoryTable-e.patch")
 fi
 
 if [ "$_build_nvidia_580xx" = "yes" ]; then
     source+=("https://us.download.nvidia.com/XFree86/Linux-x86_64/${_nv_580xx_ver}/${_nv_580xx_pkg}.run"
              "${_patchsource}/misc/nvidia-580xx/0001-Enable-atomic-kernel-modesetting-by-default.patch"
-             "${_patchsource}/misc/nvidia-580xx/0002-fix-hw-cursor-kde.patch")
+             "${_patchsource}/misc/nvidia-580xx/0002-fix-hw-cursor-kde.patch"
+             "${_patchsource}/misc/nvidia-580xx/0005-uvm-Guard-bottom-half-queue-flush-on-suspend.patch")
 fi
 
 if [ "$_build_r8125" = "yes" ]; then
@@ -400,17 +398,6 @@ prepare() {
             -e CC_OPTIMIZE_FOR_PERFORMANCE_O3
     fi
 
-    ### CI-only stuff
-    if _is_ci_build; then
-        echo "Detected build inside CI"
-
-        scripts/config \
-            -d CC_OPTIMIZE_FOR_PERFORMANCE_O3 \
-            -e CC_OPTIMIZE_FOR_SIZE \
-            -d DEBUG_KERNEL \
-            -e DEBUG_INFO_REDUCED
-    fi
-
     ### Enable bbr3
     if [ "$_tcp_bbr3" = "yes" ]; then
         echo "Disabling TCP_CONG_CUBIC..."
@@ -509,10 +496,7 @@ _sign_modules() {
 build() {
     cd "$_srcname"
     make "${BUILD_FLAGS[@]}" -j"$(nproc)" all
-
-    if ! _is_ci_build; then
-        make -C tools/bpf/bpftool vmlinux.h feature-clang-bpf-co-re=1
-    fi
+    make -C tools/bpf/bpftool vmlinux.h feature-clang-bpf-co-re=1
 
     local MODULE_FLAGS=(
        KERNEL_UNAME="${_kernuname}"
@@ -602,12 +586,7 @@ _package-headers() {
 
     echo "Installing build files..."
     install -Dt "$builddir" -m644 .config Makefile Module.symvers System.map \
-        localversion.* version vmlinux
-
-    if ! _is_ci_build; then
-        install -Dt "$builddir" -m644 tools/bpf/bpftool/vmlinux.h
-    fi
-
+        localversion.* version vmlinux tools/bpf/bpftool/vmlinux.h
     install -Dt "$builddir/kernel" -m644 kernel/Makefile
     install -Dt "$builddir/arch/x86" -m644 arch/x86/Makefile
     cp -t "$builddir" -a scripts
@@ -803,7 +782,7 @@ for _p in "${pkgname[@]}"; do
     }"
 done
 
-b2sums=('e7a85d6babad71daf926b1d4dc7c1c378f53f2d37af16750748d8f29eef9efb5decb087fb0be9913ce98ba8f2a8f68b32151b40670abb4d979689235144c3306'
+b2sums=('9ae870d2cd8fc2e59aa1fb2aea2b391183c7debf76ed0054d30879fc02cb00c3d1b286716cc65b257425471c9934b1b16ffa45dfc69b69e7fdccf8c6f5e6d69e'
         'SKIP'
         '8376a3390a7651faee8a82915ac3554019f3d24460aaaaa3aa3426ad31b82e3e40c3f202d0422646c01b3e243ded856b97603b3206f7a2572c00f676716346fb'
         'e405d409b65959995515a810da3332a0191784567b894fd2218ded66ff82150dc659537f1e6197bcc2bce7e5b3e4c8cf2b25c3f13d9e4d76b47491d4490d2610'
